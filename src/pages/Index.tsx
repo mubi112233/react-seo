@@ -11,10 +11,16 @@ import { FAQ } from "@/components/FAQ";
 import { CaseStudies } from "@/components/CaseStudies";
 import { Blog } from "@/components/Blog";
 import { FinalCTA } from "@/components/FinalCTA";
+import { SEO } from "@/components/SEO";
+import { StructuredData } from "@/components/StructuredData";
 
 const Index = () => {
   return (
-    <main className="min-h-screen overflow-x-hidden">
+    <>
+      <SEO />
+      <StructuredData type="Organization" />
+      <StructuredData type="WebSite" />
+      <main className="min-h-screen overflow-x-hidden">
       <Navbar />
       <Hero />
       {/* <ValueProposition /> */}
@@ -30,6 +36,7 @@ const Index = () => {
       
       <FinalCTA /> 
     </main>
+    </>
   );
 };
 

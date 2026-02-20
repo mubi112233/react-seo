@@ -1,136 +1,35 @@
 import { Button } from "@/components/ui/button";
 import { Check, Star } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import { getPricing, type Plan } from "@/lib/api";
 
 // Constants
 const MAX_VA_COUNT = 10;
 const BULK_DISCOUNT_THRESHOLD = 3;
 const BULK_DISCOUNT_RATE = 0.03;
 
-// TypeScript Interface
-interface PricingPlan {
-  name: string;
-  hours: string;
-  price: number;
-  setupFee: number;
-  features: string[];
-  highlighted: boolean;
-  badge?: string;
-}
-
-// German dataset
-const plans_de: PricingPlan[] = [
-  {
-    name: "Essential",
-    hours: "Basis‑SEO",
-    price: 997,
-    setupFee: 0,
-    features: [
-      "SEO‑Audit & Strategie",
-      "Keyword‑Recherche (50 Keywords)",
-      "On‑Page‑Optimierung (10 Seiten)",
-      "Technische SEO‑Fixes",
-      "Monatliches Reporting",
-      "E‑Mail‑Support"
-    ],
-    highlighted: false
-  },
-  {
-    name: "Professional",
-    hours: "Komplettes SEO",
-    price: 1997,
-    setupFee: 0,
-    badge: "Am beliebtesten",
-    features: [
-      "Alles aus Essential",
-      "Content‑Erstellung (4 Blogposts/Monat)",
-      "Linkbuilding‑Kampagne",
-      "Local‑SEO‑Optimierung",
-      "Wettbewerbsanalyse",
-      "Zweiwöchentliche Strategie‑Calls",
-      "Priorisierter Support"
-    ],
-    highlighted: true
-  },
-  {
-    name: "Enterprise",
-    hours: "Full‑Service‑SEO",
-    price: 3997,
-    setupFee: 0,
-    badge: "Bestes Preis‑Leistungs‑Verhältnis",
-    features: [
-      "Alles aus Professional",
-      "Erweitertes technisches SEO",
-      "Content‑Marketing‑Strategie",
-      "E‑Commerce‑SEO (falls zutreffend)",
-      "Wöchentliche Strategie‑Calls",
-      "Dedizierter Account‑Manager",
-      "Individuelles Reporting‑Dashboard"
-    ],
-    highlighted: false
-  }
-];
-
-// English dataset
-const plans_en: PricingPlan[] = [
-  {
-    name: "Essential",
-    hours: "Basic SEO",
-    price: 997,
-    setupFee: 0,
-    features: [
-      "SEO Audit & Strategy",
-      "Keyword Research (50 keywords)",
-      "On-Page Optimization (10 pages)",
-      "Technical SEO Fixes",
-      "Monthly Reporting",
-      "Email Support"
-    ],
-    highlighted: false
-  },
-  {
-    name: "Professional",
-    hours: "Complete SEO",
-    price: 1997,
-    setupFee: 0,
-    badge: "Most Popular",
-    features: [
-      "Everything in Essential",
-      "Content Creation (4 blog posts/month)",
-      "Link Building Campaign",
-      "Local SEO Optimization",
-      "Competitor Analysis",
-      "Bi-weekly Strategy Calls",
-      "Priority Support"
-    ],
-    highlighted: true
-  },
-  {
-    name: "Enterprise",
-    hours: "Full-Service SEO",
-    price: 3997,
-    setupFee: 0,
-    badge: "Best Value",
-    features: [
-      "Everything in Professional",
-      "Advanced Technical SEO",
-      "Content Marketing Strategy",
-      "E-commerce SEO (if applicable)",
-      "Weekly Strategy Calls",
-      "Dedicated Account Manager",
-      "Custom Reporting Dashboard"
-    ],
-    highlighted: false
-  }
-];
+// Data now comes from backend API
 
 export const Pricing = () => {
   const [vaCount, setVaCount] = useState(1);
   const { t, i18n } = useTranslation();
-  const plans: PricingPlan[] = i18n.language && i18n.language.startsWith("de") ? plans_de : plans_en;
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const seoPackageLabel = i18n.language && i18n.language.startsWith("de") ? "SEO‑Paket" : "SEO Package";
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getPricing(i18n.language || 'en')
+      .then(({ plans }) => { if (!cancelled) setPlans(plans || []); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
   
   const calculateDiscount = (count: number) => {
     return count >= BULK_DISCOUNT_THRESHOLD ? BULK_DISCOUNT_RATE : 0;
@@ -142,7 +41,7 @@ export const Pricing = () => {
   
   // Calculate average price per VA per hour
   const avgHoursPerWeek = 20; // Professional plan baseline
-  const avgPricePerVA = plans[1].price; // Professional plan price
+  const avgPricePerVA = plans.length > 1 ? plans[1].price : (plans[0]?.price ?? 0); // Guarded
 
   return (
     <motion.section 
@@ -177,6 +76,13 @@ export const Pricing = () => {
         </motion.div>
 
 
+        {loading && (
+          <div className="text-center text-muted-foreground mt-8">{t("common.loading") || 'Loading...'}</div>
+        )}
+        {error && !loading && (
+          <div className="text-center text-red-500 mt-8">{error}</div>
+        )}
+        {!loading && !error && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 md:gap-10 max-w-7xl mx-auto">
           {plans.map((plan, index) => (
             <motion.div 
@@ -341,6 +247,7 @@ export const Pricing = () => {
             </motion.div>
           ))}
         </div>
+        )}
 
         <motion.p 
     className="text-center text-muted-foreground mt-10 sm:mt-12 md:mt-16 lg:mt-20 max-w-3xl mx-auto leading-relaxed text-sm sm:text-base px-4"

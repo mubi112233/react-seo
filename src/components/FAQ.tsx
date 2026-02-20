@@ -7,16 +7,33 @@ import {
 import { motion } from "framer-motion";
 import { HelpCircle, Shield, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
+import { getFAQ, type FaqItem } from "@/lib/api";
 
 const useFaqItems = () => {
-  const { t } = useTranslation();
-  const raw = t("faq.items", { returnObjects: true }) as unknown;
-  return Array.isArray(raw) ? (raw as Array<{ question: string; answer: string }>) : [];
+  const { t, i18n } = useTranslation();
+  const [items, setItems] = useState<FaqItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getFAQ(i18n.language || 'en')
+      .then(({ faqs }) => {
+        if (!cancelled) setItems(faqs || []);
+      })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
+
+  return { items, loading, error };
 };
 
 export const FAQ = () => {
   const { t } = useTranslation();
-  const faqs = useFaqItems();
+  const { items: faqs, loading, error } = useFaqItems();
   return (
     <motion.section 
       id="faq"
@@ -67,6 +84,15 @@ export const FAQ = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
           >
+            {loading && (
+              <div className="text-center text-muted-foreground mb-4">{t("common.loading") || 'Loading...'}</div>
+            )}
+            {error && !loading && (
+              <div className="text-center text-red-500 mb-4">{error}</div>
+            )}
+            {faqs.length === 0 && !loading && !error && (
+              <div className="text-center text-muted-foreground mb-4">No FAQs available.</div>
+            )}
             <Accordion type="single" collapsible className="space-y-3 sm:space-y-4">
               {faqs.map((faq, index) => (
                 <motion.div

@@ -3,6 +3,9 @@ import { initReactI18next } from "react-i18next";
 import Backend from "i18next-http-backend";
 
 const storedLng = typeof window !== "undefined" ? localStorage.getItem("i18n-language") : null;
+// Use Vite's BASE_URL if provided and ensure it ends with a trailing slash
+const rawBaseUrl = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || "/";
+const BASE_URL = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
 
 i18n
   .use(Backend)
@@ -10,10 +13,14 @@ i18n
   .init({
     lng: storedLng || "en",
     fallbackLng: "en",
+    supportedLngs: ["en", "de"],
+    // Ensure de-DE and similar map to de, and en-* to en
+    load: "languageOnly",
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
     backend: {
-      loadPath: "/locales/{{lng}}/translation.json"
+      // Use BASE_URL when app is deployed under a subpath
+      loadPath: `${BASE_URL}locales/{{lng}}/translation.json`,
     }
   });
 

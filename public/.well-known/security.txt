@@ -1,0 +1,3 @@
+Contact: mailto:security@don-seo.com
+Preferred-Languages: en, de
+Canonical: https://don-seo.com/.well-known/security.txt

@@ -2,22 +2,60 @@ import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2, TrendingUp, Quote } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
-import { caseStudies_de, caseStudies_en } from "@/components/data/caseStudies";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
+import { getCaseStudyById, getCaseStudies, type CaseStudy as CaseStudyType } from "@/lib/api";
 
 const CaseStudyDetail = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { t, i18n } = useTranslation();
-  const dataset = i18n.language && i18n.language.startsWith("de") ? caseStudies_de : caseStudies_en;
-  
-  const caseStudy = dataset.find(cs => cs.id === Number(id));
+  const [caseStudy, setCaseStudy] = useState<CaseStudyType | null>(null);
+  const [related, setRelated] = useState<CaseStudyType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!caseStudy) {
+  useEffect(() => {
+    let cancelled = false;
+    if (!id) return;
+    setLoading(true);
+    setError(null);
+    const lang = i18n.language || 'en';
+    getCaseStudyById(Number(id), lang)
+      .then(({ caseStudy }) => {
+        if (!cancelled) setCaseStudy(caseStudy);
+        return getCaseStudies(lang);
+      })
+      .then((res) => {
+        if (!cancelled) {
+          const others = (res.caseStudies || []).filter(cs => cs.caseStudyId !== Number(id));
+          setRelated(others.slice(0, 2));
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message || 'Failed to load');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, i18n.language]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-muted-foreground">{t("common.loading") || 'Loading...'}</div>
+      </div>
+    );
+  }
+
+  if (error || !caseStudy) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl font-bold mb-4">{i18n.language?.startsWith("de") ? "Fallstudie nicht gefunden" : "Case study not found"}</h1>
+          <h1 className="text-4xl font-bold mb-4">{error || (i18n.language?.startsWith("de") ? "Fallstudie nicht gefunden" : "Case study not found")}</h1>
           <button
             onClick={() => navigate('/')}
             className="text-gold hover:underline"
@@ -237,13 +275,10 @@ const CaseStudyDetail = () => {
             <div className="mt-12 pt-10 border-t border-border">
               <h3 className="text-xl sm:text-2xl font-bold mb-6 text-foreground">{i18n.language?.startsWith("de") ? "Weitere Erfolgsgeschichten" : "More Success Stories"}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {dataset
-                  .filter((cs) => cs.id !== caseStudy.id)
-                  .slice(0, 2)
-                  .map((relatedStudy) => (
+                {related.map((relatedStudy) => (
                     <div
-                      key={relatedStudy.id}
-                      onClick={() => navigate(`/case-study/${relatedStudy.id}`)}
+                      key={relatedStudy.caseStudyId}
+                      onClick={() => navigate(`/case-study/${relatedStudy.caseStudyId}`)}
                       className="group cursor-pointer bg-card border border-border rounded-lg overflow-hidden hover:border-gold/50 hover:shadow-md transition-all duration-300"
                     >
                       <img

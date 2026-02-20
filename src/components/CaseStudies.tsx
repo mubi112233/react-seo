@@ -2,13 +2,36 @@ import { motion } from "framer-motion";
 import { TrendingUp, Users, Clock, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { caseStudies } from "@/components/data/caseStudies";
+import { useEffect, useState } from "react";
+import { getCaseStudies, type CaseStudy } from "@/lib/api";
 
  
 
 export const CaseStudies = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [items, setItems] = useState<CaseStudy[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getCaseStudies(i18n.language || 'en')
+      .then(({ caseStudies }) => {
+        if (!cancelled) setItems(caseStudies || []);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message || 'Failed to load');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [i18n.language]);
 
   return (
     <motion.section
@@ -40,16 +63,23 @@ export const CaseStudies = () => {
         </motion.div>
 
         {/* Case Studies Grid */}
+        {loading && (
+          <div className="text-center text-muted-foreground py-8">{t("common.loading") || 'Loading...'}</div>
+        )}
+        {error && !loading && (
+          <div className="text-center text-red-500 py-8">{error}</div>
+        )}
+        {!loading && !error && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 max-w-7xl mx-auto">
-          {caseStudies.map((study, index) => (
+          {items.map((study, index) => (
             <motion.article
-              key={study.id}
+              key={study.caseStudyId}
               initial={{ opacity: 0, y: 50 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
               className="group bg-card border border-border/50 rounded-xl sm:rounded-2xl overflow-hidden hover:border-gold/50 hover:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.2)] transition-all duration-300 cursor-pointer w-full"
-              onClick={() => navigate(`/case-study/${study.id}`)}
+              onClick={() => navigate(`/case-study/${study.caseStudyId}`)}
               whileHover={{ y: -8 }}
             >
               {/* Image */}
@@ -75,15 +105,15 @@ export const CaseStudies = () => {
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-5 pb-4 sm:pb-5 border-b border-border">
                   <div className="text-center">
-                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats.mainResult}</div>
+                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats?.mainResult}</div>
                     <div className="text-[10px] sm:text-xs text-muted-foreground">{t("caseStudies.statResult")}</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats.seoFocus}</div>
+                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats?.seoFocus}</div>
                     <div className="text-[10px] sm:text-xs text-muted-foreground">{t("caseStudies.statFocus")}</div>
                   </div>
                   <div className="text-center">
-                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats.timeframe}</div>
+                    <div className="text-gold font-bold text-sm sm:text-base lg:text-lg">{study.stats?.timeframe}</div>
                     <div className="text-[10px] sm:text-xs text-muted-foreground">{t("caseStudies.statTimeframe")}</div>
                   </div>
                 </div>
@@ -108,6 +138,7 @@ export const CaseStudies = () => {
             </motion.article>
           ))}
         </div>
+        )}
 
         {/* CTA */}
         <motion.div

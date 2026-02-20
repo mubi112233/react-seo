@@ -1,10 +1,132 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, MessageCircle, Sparkles, Clock, CheckCircle2, Search, TrendingUp, Award } from "lucide-react";
+import { ArrowRight, MessageCircle, Sparkles, Clock, CheckCircle2, Users, TrendingUp, Award, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
+import { useState, useEffect } from "react";
+import { getFinalCta } from "@/lib/api";
+
+// API Configuration
+
+interface FinalCTAData {
+  badge: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  subheading: string;
+  benefits: string[];
+  stats: {
+    activeClients: string;
+    avgRoi: string;
+    satisfaction: string;
+    fastStart: string;
+  };
+  trust: {
+    consultationTime: string;
+    consultationLabel: string;
+    responseTime: string;
+    responseLabel: string;
+    noCommitment: string;
+    noCommitmentLabel: string;
+    footer: string;
+  };
+  ctas: {
+    primaryLabel: string;
+    primaryHref: string;
+    secondaryLabel: string;
+    secondaryHref: string;
+  };
+  whatsAppNumber: string;
+}
 
 export const FinalCTA = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [finalCtaData, setFinalCtaData] = useState<FinalCTAData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Get current language
+  const getCurrentLang = () => {
+    const lang = i18n.language || 'en';
+    return lang.startsWith('de') ? 'de' : 'en';
+  };
+
+  const [currentLang, setCurrentLang] = useState(getCurrentLang());
+
+  // Listen for language changes
+  useEffect(() => {
+    const handleLanguageChange = (lng: string) => {
+      const newLang = lng.startsWith('de') ? 'de' : 'en';
+      setCurrentLang(newLang);
+    };
+
+    setCurrentLang(getCurrentLang());
+    i18n.on('languageChanged', handleLanguageChange);
+
+    return () => {
+      i18n.off('languageChanged', handleLanguageChange);
+    };
+  }, [i18n]);
+
+  // Fetch Final CTA data from API
+  useEffect(() => {
+    const fetchFinalCTA = async () => {
+      try {
+        setLoading(true);
+        const data = await getFinalCta(currentLang);
+        setFinalCtaData((data as any).finalCta);
+      } catch (err) {
+        if (import.meta.env.DEV) {
+          console.error('Error fetching final CTA:', err);
+        }
+        // Fallback to null, will use translations
+        setFinalCtaData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFinalCTA();
+  }, [currentLang]);
+
+  // Use fetched data or fallback to translations
+  const badge = finalCtaData?.badge || t("finalCta.badge");
+  const headlineLine1 = finalCtaData?.headlineLine1 || t("finalCta.headlineLine1");
+  const headlineLine2 = finalCtaData?.headlineLine2 || t("finalCta.headlineLine2");
+  const subheading = finalCtaData?.subheading || t("finalCta.subheading");
+  const benefits = finalCtaData?.benefits && finalCtaData.benefits.length > 0
+    ? finalCtaData.benefits
+    : [
+        t("finalCta.benefits.noSetupFees"),
+        t("finalCta.benefits.trial"),
+        t("finalCta.benefits.nativeManagers"),
+        t("finalCta.benefits.support247"),
+      ];
+  const stats = finalCtaData?.stats || {
+    activeClients: "200+",
+    avgRoi: "3.5x",
+    satisfaction: "98%",
+    fastStart: "48h",
+  };
+  const trust = finalCtaData?.trust || {
+    consultationTime: t("finalCta.trust.consultationTime"),
+    consultationLabel: t("finalCta.trust.consultationLabel"),
+    responseTime: t("finalCta.trust.responseTime"),
+    responseLabel: t("finalCta.trust.responseLabel"),
+    noCommitment: t("finalCta.trust.noCommitment"),
+    noCommitmentLabel: t("finalCta.trust.noCommitmentLabel"),
+    footer: t("finalCta.trust.footer"),
+  };
+  const primaryCta = finalCtaData?.ctas?.primaryLabel || t("finalCta.primaryCta");
+  const primaryHref = finalCtaData?.ctas?.primaryHref || '/book-meeting';
+  const secondaryCta = finalCtaData?.ctas?.secondaryLabel || t("finalCta.secondaryCta");
+  const secondaryHref = finalCtaData?.ctas?.secondaryHref || 
+    (finalCtaData?.whatsAppNumber ? `https://wa.me/${finalCtaData.whatsAppNumber}` : 'https://wa.me/YOUR_WHATSAPP_NUMBER');
+
+  if (loading) {
+    return (
+      <section className="relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-24 xl:py-28 bg-gradient-to-br from-gold via-amber-500 to-yellow-600 z-60 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-white" />
+      </section>
+    );
+  }
   return (
     <motion.section 
       className="relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-24 xl:py-28 bg-gradient-to-br from-gold via-amber-500 to-yellow-600 z-60"
@@ -87,7 +209,7 @@ export const FinalCTA = () => {
               >
                 <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
               </motion.div>
-              <span className="whitespace-nowrap">{t("finalCta.badge")}</span>
+              <span className="whitespace-nowrap">{badge}</span>
               <div className="w-1.5 h-1.5 xs:w-2 xs:h-2 rounded-full bg-green-400 animate-pulse"></div>
             </div>
           </motion.div>
@@ -100,10 +222,10 @@ export const FinalCTA = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.7, delay: 0.1 }}
           >
-            <span className="block drop-shadow-lg">{t("finalCta.headline_top")}</span>
+            <span className="block drop-shadow-lg">{headlineLine1}</span>
             <span className="relative inline-block mt-2 sm:mt-3">
               <span className="relative z-10 bg-gradient-to-r from-white via-amber-50 to-white bg-clip-text text-transparent drop-shadow-2xl">
-                {t("finalCta.headline_bottom")}
+                {headlineLine2}
               </span>
               <motion.span 
                 className="absolute bottom-2 sm:bottom-3 left-0 w-full h-4 sm:h-5 bg-white/30 -z-0 rounded-full blur-sm"
@@ -123,15 +245,12 @@ export const FinalCTA = () => {
             transition={{ duration: 0.7, delay: 0.2 }}
           >
             <p className="text-xl sm:text-2xl md:text-3xl text-white/95 mb-8 leading-relaxed font-semibold drop-shadow-md">
-              {t("finalCta.subtitle")}
+              {subheading}
             </p>
             
             {/* Benefits list */}
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4 md:gap-5 mt-8">
-              {(() => {
-                const benefitsRaw = t("finalCta.benefits", { returnObjects: true }) as unknown;
-                const benefits = Array.isArray(benefitsRaw) ? (benefitsRaw as string[]) : [];
-                return benefits.map((benefit, index) => (
+              {benefits.map((benefit, index) => (
                 <motion.div
                   key={benefit}
                   initial={{ opacity: 0, scale: 0.8 }}
@@ -142,8 +261,7 @@ export const FinalCTA = () => {
                   <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-white flex-shrink-0" />
                   <span className="text-white text-sm sm:text-base font-semibold whitespace-nowrap">{benefit}</span>
                 </motion.div>
-                ));
-              })()}
+              ))}
             </div>
           </motion.div>
           
@@ -157,13 +275,13 @@ export const FinalCTA = () => {
           >
             <Button 
               size="lg"
-              onClick={() => window.location.href = '/book-meeting'}
+              onClick={() => window.location.href = primaryHref}
               className="bg-white text-gold hover:bg-white/95 hover:scale-[1.08] active:scale-[1.02] group px-8 sm:px-12 py-6 sm:py-8 text-base sm:text-lg font-extrabold rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)] hover:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.5)] transition-all duration-300 border-2 border-white relative overflow-hidden cursor-pointer w-full sm:w-auto"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gold/20 to-transparent -skew-x-12 transform translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-700" />
               <div className="absolute inset-0 bg-gradient-to-r from-gold/0 via-gold/10 to-gold/0 animate-pulse" />
               <span className="relative flex items-center gap-3">
-                <span>{t("finalCta.primary")}</span>
+                <span>{primaryCta}</span>
                 <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6 group-hover:translate-x-2 transition-transform duration-300" />
               </span>
             </Button>
@@ -171,13 +289,13 @@ export const FinalCTA = () => {
             <Button 
               variant="outline"
               size="lg"
-              onClick={() => window.open('https://wa.me/YOUR_WHATSAPP_NUMBER', '_blank')}
+              onClick={() => window.open(secondaryHref, '_blank')}
               className="bg-white/10 border-3 border-white text-white hover:bg-white hover:text-gold hover:scale-[1.08] active:scale-[1.02] px-6 sm:px-10 py-6 sm:py-8 text-base sm:text-lg font-bold rounded-2xl backdrop-blur-lg transition-all duration-300 group relative overflow-hidden cursor-pointer w-full sm:w-auto shadow-lg hover:shadow-2xl"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <span className="relative flex items-center gap-3">
                 <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 group-hover:rotate-12 transition-transform duration-300" />
-                <span>{t("finalCta.secondary")}</span>
+                <span>{secondaryCta}</span>
               </span>
             </Button>
           </motion.div>
@@ -191,10 +309,10 @@ export const FinalCTA = () => {
             transition={{ duration: 0.7, delay: 0.35 }}
           >
             {[
-              { icon: Search, value: "500+", label: t("finalCta.stats.clients") },
-              { icon: TrendingUp, value: "350%", label: t("finalCta.stats.boost") },
-              { icon: Award, value: "98%", label: t("finalCta.stats.satisfaction") },
-              { icon: Clock, value: "30d", label: t("finalCta.stats.firstResults") }
+              { icon: Users, value: stats.activeClients, label: t("finalCta.stats.activeClients") },
+              { icon: TrendingUp, value: stats.avgRoi, label: t("finalCta.stats.avgRoi") },
+              { icon: Award, value: stats.satisfaction, label: t("finalCta.stats.satisfaction") },
+              { icon: Clock, value: stats.fastStart, label: t("finalCta.stats.fastStart") },
             ].map((stat, index) => (
               <motion.div
                 key={stat.label}
@@ -224,8 +342,8 @@ export const FinalCTA = () => {
                 <Clock className="w-5 h-5 text-green-400 flex-shrink-0" />
               </div>
               <div className="text-left">
-                <div className="font-bold text-white text-base">{t("finalCta.trust.consult.value")}</div>
-                <div className="text-sm text-white/80">{t("finalCta.trust.consult.label")}</div>
+                <div className="font-bold text-white text-base">{trust.consultationTime}</div>
+                <div className="text-sm text-white/80">{trust.consultationLabel}</div>
               </div>
             </div>
             
@@ -235,8 +353,8 @@ export const FinalCTA = () => {
                 <div className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-75" />
               </div>
               <div className="text-left">
-                <div className="font-bold text-white text-base">{t("finalCta.trust.response.value")}</div>
-                <div className="text-sm text-white/80">{t("finalCta.trust.response.label")}</div>
+                <div className="font-bold text-white text-base">{trust.responseTime}</div>
+                <div className="text-sm text-white/80">{trust.responseLabel}</div>
               </div>
             </div>
             
@@ -245,8 +363,8 @@ export const FinalCTA = () => {
                 <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0" />
               </div>
               <div className="text-left">
-                <div className="font-bold text-white text-base">{t("finalCta.trust.commitment.value")}</div>
-                <div className="text-sm text-white/80">{t("finalCta.trust.commitment.label")}</div>
+                <div className="font-bold text-white text-base">{trust.noCommitment}</div>
+                <div className="text-sm text-white/80">{trust.noCommitmentLabel}</div>
               </div>
             </div>
           </motion.div>
@@ -260,7 +378,7 @@ export const FinalCTA = () => {
           >
             <span className="flex items-center justify-center gap-2 flex-wrap">
               <CheckCircle2 className="w-4 h-4 text-green-400" />
-              {t("finalCta.reassurance")}
+              {trust.footer}
             </span>
           </motion.p>
         </motion.div>

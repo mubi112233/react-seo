@@ -24,6 +24,11 @@ export const Navbar = () => {
     else setTheme("light");
   };
 
+  const toggleLanguage = () => {
+    const next = i18n.language.startsWith("de") ? "en" : "de";
+    i18n.changeLanguage(next);
+  };
+
   const getThemeIcon = () => {
     // Default to light if theme is system or undefined
     const currentTheme = theme === "system" || !theme ? "light" : theme;
@@ -115,20 +120,11 @@ export const Navbar = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => i18n.changeLanguage("en")}
-                className={`px-2 py-1 ${i18n.language.startsWith("en") ? "text-gold" : ""}`}
-                aria-label="Switch to English"
+                onClick={toggleLanguage}
+                className="px-2 py-1"
+                aria-label={`Switch to ${i18n.language.startsWith("de") ? "English" : "German"}`}
               >
-                EN
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => i18n.changeLanguage("de")}
-                className={`px-2 py-1 ${i18n.language.startsWith("de") ? "text-gold" : ""}`}
-                aria-label="Switch to German"
-              >
-                DE
+                {i18n.language.startsWith("de") ? "EN" : "DE"}
               </Button>
             </div>
             <motion.div
@@ -232,20 +228,11 @@ export const Navbar = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => i18n.changeLanguage("en")}
-                    className={`px-2 py-1 ${i18n.language.startsWith("en") ? "text-gold" : ""}`}
-                    aria-label="Switch to English"
+                    onClick={toggleLanguage}
+                    className="px-2 py-1"
+                    aria-label={`Switch to ${i18n.language.startsWith("de") ? "English" : "German"}`}
                   >
-                    EN
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => i18n.changeLanguage("de")}
-                    className={`px-2 py-1 ${i18n.language.startsWith("de") ? "text-gold" : ""}`}
-                    aria-label="Switch to German"
-                  >
-                    DE
+                    {i18n.language.startsWith("de") ? "EN" : "DE"}
                   </Button>
                 </div>
                 <motion.div

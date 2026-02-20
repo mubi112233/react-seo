@@ -118,6 +118,12 @@
     },
     "reassurance": "Join 500+ businesses that dominate search results with our proven SEO strategies"
   },
+  "howItWorks": {
+    "badge": "SEO in 4 Steps",
+    "title_html": "How It <span class=\"text-gold\">Works</span>",
+    "subtitle": "From analysis to ranking improvements in 30–90 days. Proven process, measurable results.",
+    "cta": "Book SEO Audit"
+  },
   "contact": {
     "title": "Contact Us",
     "blurb": "Tell us about your business and the kind of virtual assistant support you need. We'll get back to you with a custom plan.",

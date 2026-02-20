@@ -2,279 +2,28 @@ import { motion } from "framer-motion";
 import { Calendar, Clock, ArrowRight, Search, TrendingUp, FileText, Settings, BarChart3, Link } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useEffect, useState } from "react";
+import { getBlogs, type BlogPostItem } from "@/lib/api";
 
-interface BlogPost {
-  id: number;
-  title: string;
-  excerpt: string;
-  content: string;
-  author: string;
-  date: string;
-  readTime: string;
-  category: string;
-  image: string;
-  seoTopics?: Array<"keyword-research" | "on-page" | "technical" | "content" | "link-building" | "analytics">;
-}
-
-// German dataset (DE)
-const blogPosts_de: BlogPost[] = [
-  {
-    id: 1,
-    title: "Keyword-Recherche meistern: Hochwertige Keywords finden, die konvertieren",
-    excerpt: "Ein systematischer Ansatz, um profitable Keywords mit geringer Konkurrenz und hoher Suchintention zu entdecken.",
-    content: `
-      <h2>Recherche-Prozess</h2>
-      <ul>
-        <li>Seed-Keywords: Beginnen Sie mit Ihren wichtigsten Geschäftsterminen</li>
-        <li>Wettbewerbsanalyse: Die besten Keywords der Konkurrenz identifizieren</li>
-        <li>Long-Tail-Findung: Spezifische, hochintentionale Suchphrasen entdecken</li>
-        <li>Suchintention abgleichen: Keywords mit Nutzerzielen verknüpfen</li>
-      </ul>
-      <h3>Tools & Kennzahlen</h3>
-      <p>Nutzen Sie Ahrefs, SEMrush und den Google Keyword Planner. Fokus auf Suchvolumen, Keyword-Schwierigkeit und CPC.</p>
-    `,
-    author: "SEO‑Team",
-    date: "15. Oktober 2025",
-    readTime: "8 Min. Lesezeit",
-    category: "Keyword‑Recherche",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["keyword-research"]
-  },
-  {
-    id: 2,
-    title: "On‑Page‑SEO Checkliste: Jedes Element für Rankings optimieren",
-    excerpt: "Umfassender Leitfaden zur Optimierung von Title-Tags, Meta-Beschreibungen, Überschriften und Content für maximale Sichtbarkeit.",
-    content: `
-      <h2>Wesentliche Elemente</h2>
-      <ul>
-        <li>Titel-Tags: Primäres Keyword innerhalb von 60 Zeichen einfügen</li>
-        <li>Meta-Beschreibungen: Überzeugender Text mit Keywords in 155 Zeichen</li>
-        <li>Überschriftenstruktur: H1-, H2-, H3-Hierarchie mit Keyword-Variationen</li>
-        <li>Interne Verlinkung: Verwandte Seiten strategisch verbinden</li>
-      </ul>
-      <p>Fokus auf Nutzererlebnis, bei gleichzeitiger durchgehender Keyword-Optimierung.</p>
-    `,
-    author: "Content‑Team",
-    date: "8. Oktober 2025",
-    readTime: "6 Min. Lesezeit",
-    category: "On‑Page‑SEO",
-    image: "https://images.unsplash.com/photo-1432888622747-4eb9a8efeb07?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["on-page", "content"]
-  },
-  {
-    id: 3,
-    title: "Technisches SEO‑Audit: Probleme beheben, die Ihre Rankings zerstören",
-    excerpt: "Technische Probleme identifizieren und beheben, die das Crawlen und Indexieren durch Suchmaschinen verhindern.",
-    content: `
-      <h2>Kritische Probleme</h2>
-      <ul>
-        <li>Seitengeschwindigkeit: Für Core Web Vitals optimieren</li>
-        <li>Mobile Responsivität: Perfektes mobiles Erlebnis sicherstellen</li>
-        <li>Crawl-Fehler: 404er und Redirect-Chains beheben</li>
-        <li>Schema Markup: Strukturierte Daten implementieren</li>
-      </ul>
-      <p>Nutzen Sie Google Search Console, PageSpeed Insights und Screaming Frog für umfassende Audits.</p>
-    `,
-    author: "Technik‑Team",
-    date: "28. September 2025",
-    readTime: "10 Min. Lesezeit",
-    category: "Technisches SEO",
-    image: "https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["technical"]
-  },
-  {
-    id: 4,
-    title: "Content, der rankt: Schreiben für Nutzer und Suchmaschinen",
-    excerpt: "Überzeugenden, SEO‑optimierten Content erstellen, der Suchintention erfüllt und konvertiert.",
-    content: `
-      <h2>Content-Strategie</h2>
-      <ul>
-        <li>Analyse der Suchintention: Verstehen, was Nutzer wirklich wollen</li>
-        <li>Content-Tiefe: Umfassende Abdeckung schlägt dünne Inhalte</li>
-        <li>Keyword-Integration: Natürliche Platzierung im gesamten Inhalt</li>
-        <li>Nutzerbindung: Struktur für Lesbarkeit und Interaktion</li>
-      </ul>
-      <p>Balancieren Sie Keyword-Optimierung mit wertvollem, fesselndem Inhalt, der Nutzer auf Ihrer Seite hält.</p>
-    `,
-    author: "Content‑Strategie",
-    date: "15. September 2025",
-    readTime: "7 Min. Lesezeit",
-    category: "Content‑SEO",
-    image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["content", "on-page"]
-  },
-  {
-    id: 5,
-    title: "Erfolgreicher Linkaufbau: Hochwertige Backlinks verdienen",
-    excerpt: "Bewährte Strategien, um autoritative Backlinks zu gewinnen und Domainautorität sowie Rankings zu steigern.",
-    content: `
-      <h2>Taktiken für Linkaufbau</h2>
-      <ul>
-        <li>Ressourcenseiten-Outreach: Aufnahme auf Branchenressourcenseiten</li>
-        <li>Broken-Link-Building: Tote Links durch Ihren Content ersetzen</li>
-        <li>Gastbeiträge: Beiträge auf autoritativen Branchenseiten</li>
-        <li>Digitale PR: Nachrichtenwürdige Inhalte für Medienaufmerksamkeit</li>
-      </ul>
-      <p>Qualität vor Quantität: Ein starker Link schlägt dutzende schwache.</p>
-    `,
-    author: "Linkbuilding‑Team",
-    date: "30. August 2025",
-    readTime: "9 Min. Lesezeit",
-    category: "Linkbuilding",
-    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["link-building"]
-  },
-  {
-    id: 6,
-    title: "SEO‑Analytics: Das Wichtige für Wachstum messen",
-    excerpt: "Wesentliche Kennzahlen und Reporting‑Strategien, um SEO‑Erfolg zu messen und den ROI zu belegen.",
-    content: `
-      <h2>Wichtige Kennzahlen</h2>
-      <ul>
-        <li>Organischer Traffic: Wachstum und Qualität überwachen</li>
-        <li>Keyword-Rankings: Zielkeywords verfolgen</li>
-        <li>Conversion-Rate: Conversions aus organischem Traffic messen</li>
-        <li>Technischer Zustand: Crawl-Fehler und Seitengeschwindigkeit überwachen</li>
-      </ul>
-      <p>Nutzen Sie Google Analytics 4, die Search Console und Rank-Tracking-Tools für umfassendes Reporting.</p>
-    `,
-    author: "Analytics‑Team",
-    date: "12. August 2025",
-    readTime: "8 Min. Lesezeit",
-    category: "SEO‑Analytics",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["analytics"]
-  }
-];
-
-// English dataset (EN)
-const blogPosts_en: BlogPost[] = [
-  {
-    id: 1,
-    title: "Master Keyword Research: Find High‑Intent Keywords That Convert",
-    excerpt: "A practical workflow to discover profitable, low‑competition keywords aligned with search intent.",
-    content: `
-      <h2>Research Process</h2>
-      <ul>
-        <li>Seed keywords: Start from your core commercial terms</li>
-        <li>Competitor analysis: Identify what already works</li>
-        <li>Long‑tails: Discover specific, high‑intent queries</li>
-        <li>Match intent: Map keywords to user goals</li>
-      </ul>
-    `,
-    author: "SEO Team",
-    date: "October 15, 2025",
-    readTime: "8 min read",
-    category: "Keyword Research",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["keyword-research"]
-  },
-  {
-    id: 2,
-    title: "On‑Page SEO Checklist: Optimize Every Element to Rank",
-    excerpt: "Comprehensive tips to optimize titles, metas, headings and content for visibility.",
-    content: `
-      <h2>Core Elements</h2>
-      <ul>
-        <li>Title tags: Primary keyword within ~60 chars</li>
-        <li>Meta descriptions: Persuasive copy within ~155 chars</li>
-        <li>Heading structure: H1/H2/H3 hierarchy with keyword variations</li>
-        <li>Internal linking: Connect related pages strategically</li>
-      </ul>
-    `,
-    author: "Content Team",
-    date: "October 8, 2025",
-    readTime: "6 min read",
-    category: "On‑Page SEO",
-    image: "https://images.unsplash.com/photo-1432888622747-4eb9a8efeb07?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["on-page", "content"]
-  },
-  {
-    id: 3,
-    title: "Technical SEO Audit: Fix Issues That Kill Rankings",
-    excerpt: "Identify and fix issues that block crawling and indexing.",
-    content: `
-      <h2>Critical Issues</h2>
-      <ul>
-        <li>Site speed: Optimize for Core Web Vitals</li>
-        <li>Mobile responsiveness: Ensure a perfect mobile UX</li>
-        <li>Crawl errors: Fix 404s and redirect chains</li>
-        <li>Schema markup: Implement structured data</li>
-      </ul>
-    `,
-    author: "Technical Team",
-    date: "September 28, 2025",
-    readTime: "10 min read",
-    category: "Technical SEO",
-    image: "https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["technical"]
-  },
-  {
-    id: 4,
-    title: "Content That Ranks: Write for Users and Search Engines",
-    excerpt: "Create compelling, SEO‑optimized content that satisfies search intent and converts.",
-    content: `
-      <h2>Content Strategy</h2>
-      <ul>
-        <li>Analyze search intent</li>
-        <li>Comprehensive coverage beats thin content</li>
-        <li>Natural keyword integration</li>
-        <li>Engagement through structure</li>
-      </ul>
-    `,
-    author: "Content Strategy",
-    date: "September 15, 2025",
-    readTime: "7 min read",
-    category: "Content SEO",
-    image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["content", "on-page"]
-  },
-  {
-    id: 5,
-    title: "Link Building That Works: Earn High‑Quality Backlinks",
-    excerpt: "Proven tactics to earn authoritative backlinks that boost rankings.",
-    content: `
-      <h2>Link Building Tactics</h2>
-      <ul>
-        <li>Resource pages</li>
-        <li>Broken link building</li>
-        <li>Guest posting</li>
-        <li>Digital PR</li>
-      </ul>
-    `,
-    author: "Link Building Team",
-    date: "August 30, 2025",
-    readTime: "9 min read",
-    category: "Link Building",
-    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["link-building"]
-  },
-  {
-    id: 6,
-    title: "SEO Analytics: Track What Matters for Business Growth",
-    excerpt: "Essential metrics and reporting strategies to measure SEO success and ROI.",
-    content: `
-      <h2>Key Metrics</h2>
-      <ul>
-        <li>Organic traffic</li>
-        <li>Keyword rankings</li>
-        <li>Conversion rate</li>
-        <li>Technical health</li>
-      </ul>
-    `,
-    author: "Analytics Team",
-    date: "August 12, 2025",
-    readTime: "8 min read",
-    category: "SEO Analytics",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&auto=format&fit=crop&q=80",
-    seoTopics: ["analytics"]
-  }
-];
+// Data now fetched from backend
 
 export const Blog = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const posts = i18n.language && i18n.language.startsWith("de") ? blogPosts_de : blogPosts_en;
+  const [posts, setPosts] = useState<BlogPostItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getBlogs(i18n.language || 'en')
+      .then(({ posts }) => { if (!cancelled) setPosts(posts || []); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
 
   return (
     <motion.section
@@ -305,6 +54,13 @@ export const Blog = () => {
 
         {/* Blog Grid */}
         <div className="max-w-7xl mx-auto">
+          {loading && (
+            <div className="text-center text-muted-foreground py-8">{t("common.loading") || 'Loading...'}</div>
+          )}
+          {error && !loading && (
+            <div className="text-center text-red-500 py-8">{error}</div>
+          )}
+          {!loading && !error && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
             {posts.map((post, index) => (
               <motion.article
@@ -376,6 +132,7 @@ export const Blog = () => {
               </motion.article>
             ))}
           </div>
+          )}
         </div>
       </div>
     </motion.section>

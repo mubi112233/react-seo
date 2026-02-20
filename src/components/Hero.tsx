@@ -1,13 +1,28 @@
 import { Button } from "@/components/ui/button";
 import { motion, useScroll, useTransform, useSpring, useInView } from "framer-motion";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Calendar, Sparkles, TrendingUp, Search, BarChart3, Award } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { getHero, type Hero as HeroType } from "@/lib/api";
 
 export const Hero = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.3 });
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [hero, setHero] = useState<HeroType | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getHero(i18n.language || 'en')
+      .then(({ hero }) => { if (!cancelled) setHero(hero); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
   
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -24,6 +39,16 @@ export const Hero = () => {
       className="relative min-h-screen flex items-center bg-background text-foreground overflow-hidden pt-16 sm:pt-20 md:pt-0"
       style={{ opacity }}
     >
+      {loading && (
+        <div className="absolute inset-0 flex items-center justify-center text-muted-foreground z-10">
+          {t("common.loading") || 'Loading...'}
+        </div>
+      )}
+      {error && !loading && (
+        <div className="absolute inset-0 flex items-center justify-center text-red-500 z-10">
+          {error}
+        </div>
+      )}
       {/* Animated background */}
       <motion.div 
         className="absolute inset-0 bg-gradient-to-br from-background via-background to-[hsl(var(--brand-blue)/0.08)] z-0"
@@ -66,16 +91,20 @@ export const Hero = () => {
                 }}
                 className="bg-gradient-to-r from-gold via-brand-blue to-gold bg-[length:200%_100%] bg-clip-text text-transparent"
               >
-                {t("hero.badge")}
+                {hero?.tagline || t("hero.badge")}
               </motion.span>
             </motion.div>
             
             <h1 className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-5 md:mb-6 leading-[1.15] sm:leading-[1.12] md:leading-[1.1]">
-              {t("hero.title_part1")} {t("hero.title_connector")} <span className="bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">{t("hero.title_part2")}</span>
+              {hero?.title || (
+                <>
+                  {t("hero.title_part1")} {t("hero.title_connector")} <span className="bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">{t("hero.title_part2")}</span>
+                </>
+              )}
             </h1>
             
             <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-muted-foreground mb-3 sm:mb-4 md:mb-5 leading-relaxed max-w-xl">
-              {t("hero.description")}
+              {hero?.subtitle || t("hero.description")}
             </p>
             
             <motion.div
@@ -112,8 +141,7 @@ export const Hero = () => {
                 
                 <span className="relative z-10 flex items-center justify-center gap-2.5">
                   <Calendar className="w-5 h-5 group-hover:scale-110 group-hover:rotate-12 transition-all duration-300" aria-hidden="true" />
-                  <span className="hidden sm:inline font-semibold group-hover:tracking-wide transition-all duration-300">{t("hero.cta_full")}</span>
-                  <span className="sm:hidden font-semibold group-hover:tracking-wide transition-all duration-300">{t("hero.cta_short")}</span>
+                  <span className="font-semibold group-hover:tracking-wide transition-all duration-300">{hero?.ctaPrimary || t("hero.cta_full")}</span>
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-2 group-hover:scale-110 transition-all duration-300" aria-hidden="true" />
                 </span>
               </Button>
@@ -138,7 +166,7 @@ export const Hero = () => {
                 >
                   <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-gold" aria-hidden="true" />
                 </motion.div>
-                <span className="font-medium">{t("hero.urgency")}</span>
+                <span className="font-medium">{hero?.urgency || t("hero.urgency")}</span>
               </motion.div>
             </motion.div>
           </motion.div>
@@ -184,8 +212,8 @@ export const Hero = () => {
             >
               {/* Layer 1: image */}
               <motion.img
-                src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"
-                alt={t("hero.title_part1")}
+                src={hero?.image || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"}
+                alt={hero?.title || (t("hero.title_part1") as string)}
                 className="w-full h-auto object-cover"
                 style={{ transform: "translateZ(20px)" }}
               />
@@ -231,7 +259,7 @@ export const Hero = () => {
                       transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                     >
                       <Search className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-1 text-brand/80 group-hover/stat:text-brand transition-colors" aria-hidden="true" />
-                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">1M+</div>
+                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">{hero?.stats?.clients || '1M+'}</div>
                       <div className="text-[9px] sm:text-[10px] md:text-xs text-muted-foreground font-medium">{t("hero.stat_keywords")}</div>
                     </motion.div>
                   </motion.div>
@@ -248,7 +276,7 @@ export const Hero = () => {
                       transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
                     >
                       <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-1 text-brand/80 group-hover/stat:text-brand transition-colors" aria-hidden="true" />
-                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">350%</div>
+                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">{hero?.stats?.costSaved || '350%'}</div>
                       <div className="text-[9px] sm:text-[10px] md:text-xs text-muted-foreground font-medium">{t("hero.stat_traffic")}</div>
                     </motion.div>
                   </motion.div>
@@ -265,7 +293,7 @@ export const Hero = () => {
                       transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
                     >
                       <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-1 text-brand/80 group-hover/stat:text-brand transition-colors" aria-hidden="true" />
-                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">#1</div>
+                      <div className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold bg-gradient-to-r from-[hsl(var(--gold))] to-[hsl(var(--brand-blue))] bg-clip-text text-transparent">{hero?.stats?.rating || '#1'}</div>
                       <div className="text-[9px] sm:text-[10px] md:text-xs text-muted-foreground font-medium">{t("hero.stat_rankings")}</div>
                     </motion.div>
                   </motion.div>

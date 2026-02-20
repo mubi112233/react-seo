@@ -1,40 +1,35 @@
 import { motion } from "framer-motion";
-import { Award, Target, Zap, Shield, HeartHandshake, TrendingUp } from "lucide-react";
-
-const reasons = [
-  {
-    icon: Award,
-    title: "Elite Talent Pool",
-    description: "Only 3% of applicants make it through our rigorous vetting process. Every VA is tested for skills, communication, and cultural fit before joining our team."
-  },
-  {
-    icon: Target,
-    title: "Native German Oversight",
-    description: "Every deliverable is reviewed by native German-speaking managers who understand your market, culture, and quality standards. No more language barriers or cultural misunderstandings."
-  },
-  {
-    icon: Zap,
-    title: "Lightning-Fast Scaling",
-    description: "Need to scale from 1 to 10 VAs? We can do it in days, not months. Our bench of pre-vetted talent means you're never waiting for the right person."
-  },
-  {
-    icon: Shield,
-    title: "Zero Risk Guarantee",
-    description: "14-day money-back guarantee on all starter plans. Plus, if your VA isn't working out, we'll replace them within 24 hours—no questions asked, no extra fees."
-  },
-  {
-    icon: HeartHandshake,
-    title: "True Partnership Approach",
-    description: "We don't just assign VAs and disappear. You get dedicated account management, regular check-ins, and ongoing optimization to ensure maximum ROI."
-  },
-  {
-    icon: TrendingUp,
-    title: "Proven Track Record",
-    description: "Over 200 businesses scaled their operations with DON VA. Average client satisfaction: 4.9/5. Average cost savings: 68%. These aren't promises—they're proven results."
-  }
-];
+import * as Icons from "lucide-react";
+import type { SVGProps, ComponentType } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getWhyChooseUs, type WhyChooseUsItem } from "@/lib/api";
+import { useTranslation } from "react-i18next";
 
 export const WhyChooseUs = () => {
+  const { i18n } = useTranslation();
+  const [reasons, setReasons] = useState<WhyChooseUsItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getWhyChooseUs(i18n.language || 'en')
+      .then(({ reasons }) => { if (!cancelled) setReasons(reasons || []); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
+
+  const iconFor = useMemo(() => {
+    const map = Icons as unknown as Record<string, ComponentType<SVGProps<SVGSVGElement>>>;
+    const fallback = map["Award"];
+    return (name?: string) => (name && map[name]) || fallback;
+  }, []);
+
+  type ReasonWithIcon = WhyChooseUsItem & { _Icon: ComponentType<SVGProps<SVGSVGElement>> };
+  const items: ReasonWithIcon[] = reasons.map((r) => ({ ...r, _Icon: iconFor(r.icon) }));
   return (
     <motion.section 
       className="relative py-8 sm:py-10 md:py-12 lg:py-14 bg-gradient-to-b from-background via-muted/30 to-background z-40"
@@ -62,8 +57,14 @@ export const WhyChooseUs = () => {
           </p>
         </motion.div>
 
+        {loading && (
+          <div className="text-center text-muted-foreground mb-6">Loading...</div>
+        )}
+        {error && !loading && (
+          <div className="text-center text-red-500 mb-6">{error}</div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8 max-w-7xl mx-auto">
-          {reasons.map((reason, index) => (
+          {items.map((reason, index) => (
             <motion.div 
               key={index}
               className="relative bg-card border-2 border-brand/30 rounded-xl sm:rounded-2xl p-6 sm:p-8 md:p-10 hover:border-brand hover:shadow-[0_25px_80px_-20px_hsl(var(--brand-blue)/0.4)] transition-all duration-700 group overflow-hidden"
@@ -82,7 +83,7 @@ export const WhyChooseUs = () => {
                   whileHover={{ rotate: [0, -10, 10, -10, 0] }}
                   transition={{ duration: 0.5 }}
                 >
-                  <reason.icon className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10" />
+                  {(() => { const Icon = reason._Icon; return <Icon className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10" />; })()}
                 </motion.div>
                 <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 text-foreground group-hover:text-brand transition-colors duration-300">
                   {reason.title}

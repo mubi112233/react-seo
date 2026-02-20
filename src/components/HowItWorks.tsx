@@ -1,35 +1,46 @@
 import { motion, useReducedMotion } from "framer-motion";
-import { Search, FileText, Settings, TrendingUp } from "lucide-react";
+import * as Icons from "lucide-react";
+import type { SVGProps, ComponentType } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getHowItWorks, type HowItWorksStep } from "@/lib/api";
+import { useTranslation } from "react-i18next";
 
-const steps = [
-  {
-    icon: Search,
-    step: "Schritt 1",
-    title: "SEO‑Audit & Strategie",
-    description: "Umfassende Website‑Analyse, Keyword‑Recherche und Wettbewerbsanalyse. Wir erstellen eine individuelle SEO‑Roadmap für Ihr Unternehmen."
-  },
-  {
-    icon: FileText,
-    step: "Schritt 2",
-    title: "Content & On‑Page‑SEO",
-    description: "Bestehende Inhalte optimieren und neue SEO‑fokussierte Inhalte erstellen. Meta‑Tags, Überschriften und interne Verlinkungsstrategie."
-  },
-  {
-    icon: Settings,
-    step: "Schritt 3",
-    title: "Technische Umsetzung",
-    description: "Pagespeed‑Optimierung, mobile Responsivität, Schema‑Markup und technische SEO‑Fixes für bessere Crawlability."
-  },
-  {
-    icon: TrendingUp,
-    step: "Schritt 4",
-    title: "Messen & Skalieren",
-    description: "Rankings verfolgen, Traffic‑Wachstum analysieren und kontinuierlich optimieren. Monatliche Reports und Strategie‑Anpassungen."
-  }
-];
+// Data is fetched from backend; no local steps array
 
 export const HowItWorks = () => {
   const prefersReducedMotion = useReducedMotion();
+  const { t, i18n } = useTranslation();
+  const [steps, setSteps] = useState<HowItWorksStep[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Debug: Check if translations are loaded
+  useEffect(() => {
+    const badge = t("howItWorks.badge");
+    if (badge === "howItWorks.badge") {
+      console.warn("Translation not loaded for howItWorks.badge. Current language:", i18n.language);
+    }
+  }, [t, i18n.language]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getHowItWorks(i18n.language || navigator.language || 'en')
+      .then(({ steps }) => { if (!cancelled) setSteps(steps || []); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
+
+  const iconFor = useMemo(() => {
+    const iconMap = Icons as unknown as Record<string, ComponentType<SVGProps<SVGSVGElement>>>;
+    const fallback = iconMap["Search"];
+    return (name?: string) => {
+      if (!name) return fallback;
+      return iconMap[name] || fallback;
+    };
+  }, []);
   return (
     <motion.section 
       id="how-it-works"
@@ -48,17 +59,24 @@ export const HowItWorks = () => {
           transition={{ duration: 0.8, delay: 0.2 }}
         >
           <span className="inline-block px-4 py-2 bg-foreground text-gold text-sm font-semibold rounded-full mb-4">
-            SEO in 4 Schritten
+            {t("howItWorks.badge")}
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6">
-            So <span className="text-gold">funktioniert's</span>
-          </h2>
+          <h2 
+            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6" 
+            dangerouslySetInnerHTML={{ __html: t("howItWorks.title_html") }} 
+          />
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-3xl leading-relaxed">
-            Von der Analyse bis zu Ranking‑Verbesserungen in 30–90 Tagen. Bewährter Prozess, messbare Ergebnisse.
+            {t("howItWorks.subtitle")}
           </p>
         </motion.div>
 
         <div className="max-w-5xl mx-auto">
+          {loading && (
+            <div className="text-center text-muted-foreground py-6">Loading...</div>
+          )}
+          {error && !loading && (
+            <div className="text-center text-red-500 py-6">{error}</div>
+          )}
           {steps.map((step, index) => (
             <motion.div 
               key={index}
@@ -75,9 +93,9 @@ export const HowItWorks = () => {
                   transition={{ duration: 0.45, ease: "easeInOut" }}
                 >
                   <div className="absolute inset-0 rounded-full bg-gold/20 blur-md group-hover:blur-lg transition-all duration-500" />
-                  <step.icon className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 text-white relative z-10" />
+                  {(() => { const Icon = iconFor(step.icon); return <Icon className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 text-white relative z-10" />; })()}
                   <div className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-7 h-7 sm:w-8 sm:h-8 bg-foreground text-brand-blue rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 border-brand-blue">
-                    {index + 1}
+                    {step.stepNumber ?? (index + 1)}
                   </div>
                 </motion.div>
                 
@@ -88,7 +106,7 @@ export const HowItWorks = () => {
                 >
                   <div className="pointer-events-none absolute inset-0 rounded-xl sm:rounded-2xl bg-gradient-to-br from-brand-blue/8 via-[hsl(var(--brand-blue)/0.08)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   <p className="text-brand-blue font-semibold text-sm uppercase tracking-wider mb-3 inline-block px-3 py-1 bg-brand-blue/15 rounded-full">
-                    {step.step}
+                    {step.stepLabel || `Step ${step.stepNumber ?? (index + 1)}`}
                   </p>
                   <h3 className="text-xl sm:text-2xl md:text-3xl font-bold mb-3 sm:mb-4 text-foreground group-hover:text-brand-blue transition-colors duration-300">
                     {step.title}
@@ -121,7 +139,7 @@ export const HowItWorks = () => {
             transition={{ duration: prefersReducedMotion ? 0.3 : 0.5 }}
           >
             <a href="#contact" className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-foreground text-background hover:bg-gold hover:text-foreground transition-colors duration-300 font-semibold ring-1 ring-foreground/20">
-              SEO‑Audit buchen
+              {t("howItWorks.cta")}
             </a>
           </motion.div>
         </div>

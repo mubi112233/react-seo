@@ -1,21 +1,53 @@
 import { Search, FileText, Settings, BarChart3, Target, Link, TrendingUp } from "lucide-react";
-import { motion, useInView, useSpring, useTransform } from "framer-motion";
-import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
+import { type ComponentType, type SVGProps, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getServices, type ServiceItem } from "@/lib/api";
 
 const serviceIcons = [Search, FileText, Settings, BarChart3, Target, Link];
 
 export const Services = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.2 });
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [apiServices, setApiServices] = useState<ServiceItem[]>([]);
+  const [apiSourceLang, setApiSourceLang] = useState<'en' | 'de' | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Read translated items (array of objects) and attach icons in order
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getServices(i18n.language || 'en')
+      .then(({ services, sourceLang }) => { 
+        if (!cancelled) { 
+          setApiServices(services || []);
+          setApiSourceLang(sourceLang);
+        }
+      })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
+
+  // Read translated items (array of objects) as fallback
   const itemsRaw = t("services.items", { returnObjects: true }) as unknown;
-  const itemsArr = Array.isArray(itemsRaw) ? itemsRaw as Array<{ title: string; description: string; benefit: string }> : [];
-  const items = itemsArr.map((it, idx) => ({
+  const fallbackArr = Array.isArray(itemsRaw) ? itemsRaw as Array<{ title: string; description: string; benefit: string }> : [];
+
+  // Map API services to include icon components
+  const iconFor = useMemo(() => (name?: string) => {
+    const map: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = { Search, FileText, Settings, BarChart3, Target, Link };
+    return (name && map[name]) || Search;
+  }, []);
+
+  // If UI is German but API data came from English fallback, prefer local German translations instead
+  const preferFallbackI18n = i18n.language?.startsWith('de') && apiSourceLang === 'en';
+  const sourceArray = (apiServices.length && !preferFallbackI18n) ? apiServices : fallbackArr;
+
+  const items = sourceArray.map((it, idx) => ({
     ...it,
-    icon: serviceIcons[idx] ?? Search,
+    icon: (apiServices.length && !preferFallbackI18n) ? iconFor((it as ServiceItem).icon) : (serviceIcons[idx] ?? Search),
   }));
 
   return (
@@ -52,6 +84,12 @@ export const Services = () => {
           </p>
         </motion.div>
 
+        {loading && (
+          <div className="text-center text-muted-foreground mb-6">{t("common.loading") || 'Loading...'}</div>
+        )}
+        {error && !loading && (
+          <div className="text-center text-red-500 mb-6">{error}</div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-7 lg:gap-8 max-w-7xl mx-auto relative z-10">
           {items.map((service, index) => (
             <motion.div 

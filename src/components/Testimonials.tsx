@@ -2,58 +2,25 @@ import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-
-const testimonials_en = [
-  {
-    name: "Emma Rodriguez",
-    company: "Luxe Beauty Co.",
-    role: "Founder",
-    content: "Our organic traffic increased 400% in 8 months. We went from page 3 to ranking #1 for our main keywords. The ROI from SEO has been incredible.",
-    rating: 5
-  },
-  {
-    name: "David Chen",
-    company: "Peak Performance Coaching",
-    role: "CEO",
-    content: "Local SEO was a game changer. We now dominate local search and get 15+ qualified leads per week from Google. Best investment we've made.",
-    rating: 5
-  },
-  {
-    name: "Sophie Martens",
-    company: "Urban Eats",
-    role: "Marketing Lead",
-    content: "Their technical SEO audit fixed issues we didn't even know existed. Site speed improved 85% and we're ranking for 300+ keywords now.",
-    rating: 5
-  }
-];
-
-const testimonials_de = [
-  {
-    name: "Emma Rodriguez",
-    company: "Luxe Beauty Co.",
-    role: "Gründerin",
-    content: "Unser organischer Traffic ist in 8 Monaten um 400% gestiegen. Von Seite 3 auf Platz #1 für unsere wichtigsten Keywords. Der SEO‑ROI ist beeindruckend.",
-    rating: 5
-  },
-  {
-    name: "David Chen",
-    company: "Peak Performance Coaching",
-    role: "CEO",
-    content: "Local SEO war ein Game‑Changer. Wir dominieren jetzt die lokale Suche und erhalten 15+ qualifizierte Leads pro Woche über Google. Beste Investition.",
-    rating: 5
-  },
-  {
-    name: "Sophie Martens",
-    company: "Urban Eats",
-    role: "Marketing‑Leitung",
-    content: "Das technische SEO‑Audit hat Probleme behoben, die wir gar nicht kannten. Die Seitengeschwindigkeit stieg um 85% und wir ranken für 300+ Keywords.",
-    rating: 5
-  }
-];
+import { useEffect, useState } from "react";
+import { getTestimonials, type TestimonialItem } from "@/lib/api";
 
 export const Testimonials = () => {
   const { t, i18n } = useTranslation();
-  const items = i18n.language && i18n.language.startsWith("de") ? testimonials_de : testimonials_en;
+  const [items, setItems] = useState<TestimonialItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getTestimonials(i18n.language || 'en')
+      .then(({ testimonials }) => { if (!cancelled) setItems(testimonials || []); })
+      .catch((e) => { if (!cancelled) setError(e.message || 'Failed to load'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [i18n.language]);
   return (
     <motion.section 
       id="testimonials"
@@ -77,6 +44,13 @@ export const Testimonials = () => {
           </p>
         </motion.div>
 
+        {loading && (
+          <div className="text-center text-muted-foreground mb-8">{t("common.loading") || 'Loading...'}</div>
+        )}
+        {error && !loading && (
+          <div className="text-center text-red-500 mb-8">{error}</div>
+        )}
+        {!loading && !error && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8 max-w-6xl mx-auto mb-8 sm:mb-10 md:mb-12">
           {items.map((testimonial, index) => (
             <motion.div 
@@ -105,6 +79,7 @@ export const Testimonials = () => {
             </motion.div>
           ))}
         </div>
+        )}
 
         <motion.div 
           className="bg-gradient-to-br from-card/50 to-card/30 backdrop-blur-sm border border-gold/30 rounded-xl sm:rounded-2xl p-6 sm:p-8 md:p-10 lg:p-12 max-w-5xl mx-auto hover:border-gold/50 transition-all duration-300"

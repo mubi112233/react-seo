@@ -1,0 +1,9 @@
+/* TEAM */
+Company: DON VA
+Site: https://don-seo.com
+Location: Germany
+
+/* SITE */
+Standards: HTML5, CSS3, JavaScript
+Components: React, TypeScript
+Software: Vite
