@@ -204,7 +204,7 @@ export const Hero = () => {
             
             {/* 3D tilt container */}
             <motion.div
-              className="relative rounded-xl md:rounded-2xl overflow-hidden border-2 border-brand/30 group shadow-[0_30px_120px_-30px_hsl(var(--brand-blue)/0.45)]"
+              className="relative rounded-xl md:rounded-2xl overflow-hidden border-2 border-brand/30 group shadow-[0_30px_120px_-30px_hsl(var(--brand-blue)/0.45)] h-80 sm:h-96 md:h-[500px]"
               whileHover={{ rotateX: -6, rotateY: 10 }}
               whileTap={{ scale: 0.98 }}
               transition={{ type: "spring", stiffness: 220, damping: 20 }}
@@ -214,7 +214,7 @@ export const Hero = () => {
               <motion.img
                 src={hero?.image || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"}
                 alt={hero?.title || (t("hero.title_part1") as string)}
-                className="w-full h-auto object-cover"
+                className="w-full h-full object-cover"
                 style={{ transform: "translateZ(20px)" }}
               />
 
